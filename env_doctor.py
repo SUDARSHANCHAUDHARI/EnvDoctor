@@ -34,15 +34,24 @@ TOOLS = [
 ]
 
 
-def version_of(exe: str, args: list) -> str:
+def printable(text: str) -> str:
+    """Drop control characters (ANSI escapes etc.) from tool output before printing it."""
+    return "".join(c for c in text if c.isprintable())
+
+
+def version_of(exe: str, args: list) -> tuple:
+    """Return (works, text). works is False on a non-zero exit or no version number
+    (e.g. the macOS java/xcodebuild stubs), and text is then the first output line."""
     try:
         r = subprocess.run([exe] + args, capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired):
-        return ""
+        return False, ""
     out = (r.stdout + "\n" + r.stderr).strip()
-    first = next((l for l in out.splitlines() if l.strip()), "")
+    first = printable(next((l for l in out.splitlines() if l.strip()), ""))
     m = re.search(r'(\d+\.\d+(\.\d+)?)', first)
-    return m.group(1) if m else (first[:40] if first else "")
+    if r.returncode == 0 and m:
+        return True, m.group(1)
+    return False, first[:60]
 
 
 def main():
@@ -65,8 +74,10 @@ def main():
             elif not a.quiet:
                 print(f"  {Y}– {label:<12} not installed{W}")
             continue
-        ver = version_of(exe, args) or "?"
-        if not a.quiet:
+        works, ver = version_of(exe, args)
+        if not works:
+            print(f"  {Y}⚠ {label:<12} found but not working: {ver or 'no output'}{W}")
+        elif not a.quiet:
             print(f"  {G}✓{W} {label:<12} {ver}")
 
     # Xcode toolchain sanity (common indie-dev breakage)
@@ -74,7 +85,7 @@ def main():
     if xsel and not a.quiet:
         try:
             p = subprocess.run(["xcode-select", "-p"], capture_output=True, text=True, timeout=10).stdout.strip()
-            print(f"  {DIM}  xcode-select path: {p or 'unset'}{W}")
+            print(f"  {DIM}  xcode-select path: {printable(p) or 'unset'}{W}")
         except (OSError, subprocess.TimeoutExpired):
             pass
 
