@@ -57,7 +57,7 @@ def version_of(exe: str, args: list) -> tuple:
 def main():
     if "--about" in sys.argv:
         print("\n  EnvDoctor v1.0\n  Author:  Sudarshan Chaudhari\n  Company: SudarshanTechLabs\n"
-              "  © 2026 SudarshanTechLabs. All rights reserved.\n  sunny.sudarshan@gmail.com\n")
+              "  © 2026 SudarshanTechLabs. MIT License.\n  sunny.sudarshan@gmail.com\n")
         return
     ap = argparse.ArgumentParser(description="EnvDoctor — dev toolchain check")
     ap.add_argument("--quiet", action="store_true", help="only show missing/problems")
